@@ -2,7 +2,7 @@ import { registerAs } from '@nestjs/config';
 import { QueueProviderName } from '../queue/queue.types';
 
 export interface QueueConfig {
-  provider: QueueProviderName;
+  providers: QueueProviderName[];
   sqs?: {
     region: string;
     endpoint?: string;
@@ -27,25 +27,37 @@ export interface QueueConfig {
   };
 }
 
-const normalizeProvider = (rawValue?: string, fallback?: string): QueueProviderName => {
+const normalizeProviders = (
+  rawValue?: string,
+  fallback?: string,
+): QueueProviderName[] => {
   const allowed: QueueProviderName[] = ['sqs', 'rabbitmq', 'sql', 'memory'];
   const source = (rawValue ?? fallback ?? '').trim().toLowerCase();
   if (!source) {
     throw new Error('QUEUE_PROVIDER must be set to a supported provider.');
   }
 
-  if (source.includes(',')) {
-    throw new Error(
-      'Only one queue provider can be configured. Use QUEUE_PROVIDER with a single value.',
-    );
+  const providers = source
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
+  const uniqueProviders: QueueProviderName[] = [];
+  for (const provider of providers) {
+    const normalized = provider as QueueProviderName;
+    if (!allowed.includes(normalized)) {
+      throw new Error(`QUEUE_PROVIDER must be one of: ${allowed.join(', ')}`);
+    }
+    if (!uniqueProviders.includes(normalized)) {
+      uniqueProviders.push(normalized);
+    }
   }
 
-  const provider = source as QueueProviderName;
-  if (!allowed.includes(provider)) {
-    throw new Error(`QUEUE_PROVIDER must be one of: ${allowed.join(', ')}`);
+  if (uniqueProviders.length === 0) {
+    throw new Error('QUEUE_PROVIDER must be set to a supported provider.');
   }
 
-  return provider;
+  return uniqueProviders;
 };
 
 const toNumber = (value: string | undefined, fallback: number): number => {
@@ -54,12 +66,12 @@ const toNumber = (value: string | undefined, fallback: number): number => {
 };
 
 export default registerAs('queue', (): QueueConfig => {
-  const provider = normalizeProvider(process.env.QUEUE_PROVIDER, 'sqs');
+  const providers = normalizeProviders(process.env.QUEUE_PROVIDER, 'sqs');
   const config: QueueConfig = {
-    provider,
+    providers,
   };
 
-  if (provider === 'sqs') {
+  if (providers.includes('sqs')) {
     config.sqs = {
       region: process.env.SQS_REGION ?? 'us-east-1',
       endpoint: process.env.SQS_ENDPOINT,
@@ -72,7 +84,7 @@ export default registerAs('queue', (): QueueConfig => {
     };
   }
 
-  if (provider === 'rabbitmq') {
+  if (providers.includes('rabbitmq')) {
     config.rabbitmq = {
       uri: process.env.RABBITMQ_URI ?? 'amqp://guest:guest@localhost:5672',
       prefetch: toNumber(process.env.RABBITMQ_PREFETCH, 1),
@@ -80,7 +92,7 @@ export default registerAs('queue', (): QueueConfig => {
     };
   }
 
-  if (provider === 'sql') {
+  if (providers.includes('sql')) {
     config.sql = {
       connectionString:
         process.env.SQL_CONNECTION_STRING ??

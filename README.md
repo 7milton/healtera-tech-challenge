@@ -1,10 +1,10 @@
 # Healtera Tech Challenge – Queue-Enabled Two-Factor API
 
-This project is a minimal Nest.js API that publishes 2FA challenge events to a swappable queue layer. Exactly one queue provider is active at a time, selected via environment variables. No auth, no persistence, and no UI.
+This project is a minimal Nest.js API that publishes 2FA challenge events to a swappable queue layer. One or more queue providers can be active at a time, selected via environment variables. No auth, no persistence, and no UI.
 
 ## Features
-- **Queue abstraction** – `QueueService` publishes to one `QueueProvider` (SQS, RabbitMQ, SQL, or in-memory).
-- **Dynamic providers** – `QueueModule` selects the provider from env vars, so swapping infra is a config change.
+- **Queue abstraction** – `QueueService` publishes to one or more `QueueProvider` backends (SQS, RabbitMQ, SQL, or in-memory).
+- **Dynamic providers** – `QueueModule` selects providers from env vars, so swapping infra is a config change.
 - **Typed config + validation** – configuration is typed and validated on startup.
 - **Local infra** – Docker Compose runs the API with Localstack (SQS), RabbitMQ, and Postgres, including queue bootstrap scripts.
 
@@ -36,7 +36,7 @@ Copy `.env.example` to `.env` and adjust as needed.
 
 | Variable | Purpose |
 | --- | --- |
-| `QUEUE_PROVIDER` | Active provider (`sqs`, `rabbitmq`, `sql`, `memory`). |
+| `QUEUE_PROVIDER` | Active provider(s) (`sqs`, `rabbitmq`, `sql`, `memory`). Comma-separated for multiple. |
 | `SQS_*` | Region, endpoint, credentials, and visibility/wait times for SQS. |
 | `RABBITMQ_URI`, `RABBITMQ_PREFETCH`, `RABBITMQ_HEARTBEAT` | RabbitMQ connection details. |
 | `SQL_CONNECTION_STRING`, `SQL_TABLE_NAME`, `SQL_POLL_INTERVAL_MS`, `SQL_VISIBILITY_TIMEOUT_SECONDS`, `SQL_MAX_BATCH_SIZE` | SQL queue settings (Postgres). |
@@ -89,7 +89,7 @@ Payload:
 - Provide either `code` or `totp` (or both); `expiresAt` is optional.
 
 ### `GET /two-factor/providers`
-Returns the active provider name.
+Returns the active provider names.
 
 ## Switching queue implementations
 Set `QUEUE_PROVIDER` in `.env` (or your container env). No code changes required.
@@ -103,6 +103,13 @@ SQL_CONNECTION_STRING=postgres://postgres:postgres@localhost:5432/queue
 Example: RabbitMQ only
 ```
 QUEUE_PROVIDER=rabbitmq
+RABBITMQ_URI=amqp://guest:guest@localhost:5672
+```
+
+Example: SQS + RabbitMQ
+```
+QUEUE_PROVIDER=sqs,rabbitmq
+SQS_ENDPOINT=http://localhost:4566
 RABBITMQ_URI=amqp://guest:guest@localhost:5672
 ```
 

@@ -18,7 +18,7 @@ describe('TwoFactorController (e2e)', () => {
   const queueService: jest.Mocked<QueueService> = {
     publish: jest.fn().mockResolvedValue(undefined),
     subscribe: jest.fn(),
-    getProviderName: jest.fn().mockReturnValue('sqs'),
+    getProviderNames: jest.fn().mockReturnValue(['sqs']),
   } as unknown as jest.Mocked<QueueService>;
 
   beforeAll(async () => {
@@ -62,14 +62,17 @@ describe('TwoFactorController (e2e)', () => {
       });
 
     expect(response.statusCode).toBe(201);
-    expect(response.body).toMatchObject({ queue: 'two-factor-challenges', provider: 'sqs' });
+    expect(response.body).toMatchObject({
+      queue: 'two-factor-challenges',
+      providers: ['sqs'],
+    });
     expect(queueService.publish).toHaveBeenCalledTimes(1);
   });
 
   it('returns the active provider', async () => {
     const response = await request(app.getHttpServer()).get('/two-factor/providers');
     expect(response.statusCode).toBe(200);
-    expect(response.body).toEqual({ provider: 'sqs' });
+    expect(response.body).toEqual({ providers: ['sqs'] });
   });
 
   it('rejects requests without a code or totp', async () => {

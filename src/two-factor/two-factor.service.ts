@@ -39,21 +39,22 @@ export class TwoFactorService {
 
     await this.queueService.publish(this.options.queueName, message, publishOptions);
 
+    const providers = this.queueService.getProviderNames().join(', ');
     this.logger.log(
-      `Enqueued challenge ${message.challengeId} for user ${dto.userId} via ${this.queueService.getProviderName()}`,
+      `Enqueued challenge ${message.challengeId} for user ${dto.userId} via ${providers}`,
     );
 
     return {
       challengeId: message.challengeId,
       queue: this.options.queueName,
-      provider: this.queueService.getProviderName(),
+      providers: this.queueService.getProviderNames(),
       createdAt: message.createdAt,
       expiresAt: message.expiresAt,
     };
   }
 
-  getProviderName(): string {
-    return this.queueService.getProviderName();
+  getProviderNames(): string[] {
+    return this.queueService.getProviderNames();
   }
 
   private resolveCode(dto: CreateTwoFactorChallengeDto): string {
