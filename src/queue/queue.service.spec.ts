@@ -47,6 +47,6 @@ describe('QueueService', () => {
     const provider = new StubQueueProvider();
     const service = new QueueService(provider);
 
-    expect(service.getProviderName()).toBe('memory');
+    expect(service.getProviderNames()).toEqual(['memory']);
   });
 });

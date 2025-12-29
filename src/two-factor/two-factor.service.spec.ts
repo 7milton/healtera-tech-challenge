@@ -17,7 +17,7 @@ const createTwoFactorSettings = (
 const createQueueServiceMock = () => ({
   publish: jest.fn().mockResolvedValue(undefined),
   subscribe: jest.fn(),
-  getProviderName: jest.fn().mockReturnValue('sqs'),
+  getProviderNames: jest.fn().mockReturnValue(['sqs']),
 });
 
 describe('TwoFactorService', () => {
@@ -43,7 +43,7 @@ describe('TwoFactorService', () => {
     expect(payload.destination).toBe('+12065550123');
     expect(options?.correlationId).toBeDefined();
     expect(result.queue).toBe('two-factor-challenges');
-    expect(result.provider).toBe('sqs');
+    expect(result.providers).toEqual(['sqs']);
   });
 
   it('accepts totp as the code source', async () => {
@@ -71,7 +71,7 @@ describe('TwoFactorService', () => {
       createTwoFactorSettings(),
     );
 
-    expect(service.getProviderName()).toBe('sqs');
+    expect(service.getProviderNames()).toEqual(['sqs']);
   });
 
   it('rejects requests without a code or totp', async () => {

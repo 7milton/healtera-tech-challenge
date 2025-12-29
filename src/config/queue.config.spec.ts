@@ -15,7 +15,7 @@ describe('queue config', () => {
     delete process.env.QUEUE_PROVIDER;
     const config = queueConfig();
 
-    expect(config.provider).toBe('sqs');
+    expect(config.providers).toEqual(['sqs']);
     expect(config.sqs).toBeDefined();
     expect(config.rabbitmq).toBeUndefined();
     expect(config.sql).toBeUndefined();
@@ -28,18 +28,20 @@ describe('queue config', () => {
 
     const config = queueConfig();
 
-    expect(config.provider).toBe('sql');
+    expect(config.providers).toEqual(['sql']);
     expect(config.sql?.connectionString).toBe(
       'postgres://test:test@localhost:5432/queue',
     );
     expect(config.sql?.tableName).toBe('queue_messages_test');
   });
 
-  it('rejects multiple providers', () => {
+  it('loads multiple providers', () => {
     process.env.QUEUE_PROVIDER = 'sqs,rabbitmq';
-    expect(() => queueConfig()).toThrow(
-      'Only one queue provider can be configured. Use QUEUE_PROVIDER with a single value.',
-    );
+    const config = queueConfig();
+
+    expect(config.providers).toEqual(['sqs', 'rabbitmq']);
+    expect(config.sqs).toBeDefined();
+    expect(config.rabbitmq).toBeDefined();
   });
 
   it('rejects unknown providers', () => {

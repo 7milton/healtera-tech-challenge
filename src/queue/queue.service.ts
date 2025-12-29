@@ -22,8 +22,9 @@ export class QueueService implements OnModuleDestroy {
     try {
       await this.provider.publish(queueName, payload, options);
     } catch (error) {
+      const providers = this.getProviderNames().join(', ');
       this.logger.error(
-        `Queue publish failed for ${queueName} (${this.provider.name})`,
+        `Queue publish failed for ${queueName} (${providers})`,
         error instanceof Error ? error.stack : undefined,
       );
       throw error;
@@ -38,16 +39,17 @@ export class QueueService implements OnModuleDestroy {
     try {
       return await this.provider.subscribe(queueName, handler, options);
     } catch (error) {
+      const providers = this.getProviderNames().join(', ');
       this.logger.error(
-        `Queue subscribe failed for ${queueName} (${this.provider.name})`,
+        `Queue subscribe failed for ${queueName} (${providers})`,
         error instanceof Error ? error.stack : undefined,
       );
       throw error;
     }
   }
 
-  getProviderName(): string {
-    return this.provider.name;
+  getProviderNames(): string[] {
+    return this.provider.getProviderNames?.() ?? [this.provider.name];
   }
 
   async onModuleDestroy(): Promise<void> {

@@ -13,6 +13,6 @@ export class TwoFactorController {
 
   @Get('providers')
   getProviders() {
-    return { provider: this.service.getProviderName() };
+    return { providers: this.service.getProviderNames() };
   }
 }

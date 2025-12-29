@@ -5,6 +5,7 @@ import { QueueService } from './queue.service';
 import { QueueProvider } from './queue.types';
 import { QUEUE_PROVIDER } from './queue.tokens';
 import { InMemoryQueueProvider } from './providers/in-memory.queue-provider';
+import { MultiQueueProvider } from './providers/multi.queue-provider';
 import { RabbitMqQueueProvider } from './providers/rabbitmq.queue-provider';
 import { SqsQueueProvider } from './providers/sqs.queue-provider';
 import { SqlQueueProvider } from './providers/sql.queue-provider';
@@ -15,34 +16,42 @@ export class QueueModule {
   static registerAsync(): DynamicModule {
     return {
       module: QueueModule,
-      imports: [ConfigModule],
+      imports: [ConfigModule.forFeature(queueConfig)],
       providers: [
         {
           provide: QUEUE_PROVIDER,
           inject: [queueConfig.KEY],
           useFactory: (config: ConfigType<typeof queueConfig>): QueueProvider => {
-            switch (config.provider) {
-              case 'sqs': {
-                if (!config.sqs) {
-                  throw new Error('SQS configuration is missing.');
+            const providers = config.providers.map((provider) => {
+              switch (provider) {
+                case 'sqs': {
+                  if (!config.sqs) {
+                    throw new Error('SQS configuration is missing.');
+                  }
+                  return new SqsQueueProvider(config.sqs);
                 }
-                return new SqsQueueProvider(config.sqs);
-              }
-              case 'rabbitmq': {
-                if (!config.rabbitmq) {
-                  throw new Error('RabbitMQ configuration is missing.');
+                case 'rabbitmq': {
+                  if (!config.rabbitmq) {
+                    throw new Error('RabbitMQ configuration is missing.');
+                  }
+                  return new RabbitMqQueueProvider(config.rabbitmq);
                 }
-                return new RabbitMqQueueProvider(config.rabbitmq);
-              }
-              case 'sql': {
-                if (!config.sql) {
-                  throw new Error('SQL configuration is missing.');
+                case 'sql': {
+                  if (!config.sql) {
+                    throw new Error('SQL configuration is missing.');
+                  }
+                  return new SqlQueueProvider(config.sql);
                 }
-                return new SqlQueueProvider(config.sql);
+                case 'memory':
+                  return new InMemoryQueueProvider();
               }
-              case 'memory':
-                return new InMemoryQueueProvider();
+            });
+
+            if (providers.length === 1) {
+              return providers[0];
             }
+
+            return new MultiQueueProvider(providers);
           },
         },
         QueueService,

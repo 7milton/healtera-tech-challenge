@@ -1,4 +1,5 @@
 export type QueueProviderName = 'sqs' | 'rabbitmq' | 'sql' | 'memory';
+export type QueueProviderId = QueueProviderName | 'multi';
 
 export interface QueuePublishOptions {
   attributes?: Record<string, string>;
@@ -44,7 +45,8 @@ export interface QueueProviderSubscribeOptions {
 }
 
 export interface QueueProvider {
-  readonly name: QueueProviderName;
+  readonly name: QueueProviderId;
+  getProviderNames?(): QueueProviderName[];
   publish<T = unknown>(
     queueName: string,
     payload: T,
