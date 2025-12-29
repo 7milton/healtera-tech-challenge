@@ -4,7 +4,7 @@ import twoFactorConfig from '../src/config/two-factor.config';
 import { QueueService } from '../src/queue/queue.service';
 import { TwoFactorController } from '../src/two-factor/two-factor.controller';
 import { TwoFactorService } from '../src/two-factor/two-factor.service';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 
 const twoFactorSettings: ConfigType<typeof twoFactorConfig> = {
@@ -33,6 +33,13 @@ describe('TwoFactorController (e2e)', () => {
     }).compile();
 
     app = moduleRef.createNestApplication();
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+      }),
+    );
     await app.init();
   });
 
